@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تأكيد الحجز | TM Medical</title><link rel="stylesheet" href="style.css">
+<style>
+.booking-page{background:#f7f8f6;min-height:78vh;padding:50px 0}.booking-box{max-width:760px;margin:auto;background:#fff;border:1px solid #e3e8e5;border-radius:20px;padding:32px}
+.booking-box h1{color:#263b49;margin-top:0}.order-summary{background:#f5f7f5;border-radius:10px;padding:15px;line-height:1.9;color:#344b55}.order-summary ul{margin:8px 0;padding-right:22px}.booking-intro{color:#687980;line-height:1.9}.booking-form{display:grid;gap:18px;margin-top:24px}
+.booking-form label{display:grid;gap:8px;color:#344b55;font-weight:700}.booking-form input,.booking-form textarea{width:100%;box-sizing:border-box;border:1px solid #dce5e1;border-radius:8px;padding:13px;font:inherit;background:#fff;color:#263b49}.booking-form textarea{min-height:100px;resize:vertical}
+.booking-submit{border:0;border-radius:8px;padding:14px;background:#557985;color:#fff;font:700 16px Cairo;cursor:pointer}.notice{background:#f2f5f3;padding:14px;border-radius:8px;color:#60747a;line-height:1.8;font-size:14px}.booking-back{display:inline-block;margin-top:18px;color:#557985}
+@media(max-width:600px){.booking-box{padding:20px}}
+</style></head>
+<body>
+<header class="header"><div class="container nav"><a class="logo" href="index.html"><span class="logo-mark">TM</span><span>TM <b>MEDICAL</b></span></a><a class="nav-cta" href="index.html#products">العودة للمنتجات</a></div></header>
+<main class="booking-page"><div class="container"><section class="booking-box">
+<h1>تأكيد الحجز</h1>
+<p class="booking-intro">راجع المنتجات الموجودة في سلتك، واكتب بياناتك لتأكيد طلب الحجز. سيتم إرسال التفاصيل إلى المتجر عبر واتساب للتواصل معك وتأكيد التوافر والسعر.</p>
+<div class="order-summary"><strong>ملخص الحجز</strong><div id="order-items">لا توجد منتجات مضافة.</div></div>
+<form id="booking-form" class="booking-form">
+<label>الاسم بالكامل<input name="customerName" type="text" autocomplete="name" required placeholder="اكتب اسمك"></label>
+<label>رقم الهاتف<input name="customerPhone" type="tel" autocomplete="tel" required placeholder="مثال: 010xxxxxxxx"></label>
+<label>ملاحظات إضافية (اختياري)<textarea name="notes" placeholder="اكتب أي تفاصيل أو موعد مناسب للتواصل"></textarea></label>
+<div class="notice">الأسعار المعروضة أسعار مقترحة وقد تختلف حسب الموديل والمواصفات والتوافر. هذا تأكيد حجز وطلب تواصل فقط، وليس عملية دفع إلكتروني.</div>
+<button class="booking-submit" type="submit">تأكيد الحجز عبر واتساب</button>
+</form>
+<p id="form-message" role="status"></p><a class="booking-back" href="index.html">العودة إلى الصفحة الرئيسية</a>
+</section></div></main>
+<script>
+const form=document.getElementById('booking-form'),message=document.getElementById('form-message');
+const orderItems=document.getElementById('order-items');let orderCart=[];try{orderCart=JSON.parse(localStorage.getItem('tmMedicalCart')||'[]')}catch(e){orderCart=[]}
+const cartTotal=orderCart.reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||1),0);const money=value=>new Intl.NumberFormat('en-US').format(value)+' جنيه';
+if(orderCart.length){orderItems.innerHTML='<ul>'+orderCart.map(x=>`<li>${escapeHtml(x.name)} — سعر القطعة: ${money(Number(x.price)||0)} — الكمية: ${Number(x.qty)||1} — الإجمالي: ${money((Number(x.price)||0)*(Number(x.qty)||1))}</li>`).join('')+'</ul><p><strong>الإجمالي الكلي: '+money(cartTotal)+'</strong></p>'}else{orderItems.textContent='السلة فارغة. ارجع للمنتجات وأضف ما تريد حجزه.'}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+form.addEventListener('submit',e=>{
+ e.preventDefault();if(!orderCart.length){message.textContent='السلة فارغة. أضف منتجًا واحدًا على الأقل قبل تأكيد الحجز.';message.style.color='#a34c4c';return;}if(!form.reportValidity())return;
+ const data=new FormData(form),orderId='TM-'+Date.now().toString().slice(-8);
+ const order={id:orderId,createdAt:new Date().toISOString(),customerName:String(data.get('customerName')).trim(),customerPhone:String(data.get('customerPhone')).trim(),notes:String(data.get('notes')||'').trim(),items:orderCart.map(item=>({name:String(item.name),qty:Number(item.qty)||1,price:Number(item.price)||0,subtotal:(Number(item.price)||0)*(Number(item.qty)||1)})),total:cartTotal,status:'حجز جديد'};
+ let savedOrders=[];try{savedOrders=JSON.parse(localStorage.getItem('tmMedicalOrders')||'[]');if(!Array.isArray(savedOrders))savedOrders=[]}catch(err){savedOrders=[]}savedOrders.unshift(order);
+ try{localStorage.setItem('tmMedicalOrders',JSON.stringify(savedOrders))}catch(err){message.textContent='تعذر حفظ الحجز في سجل المتصفح.';message.style.color='#a34c4c';return}
+ const lines=order.items.map((item,i)=>`${i+1}- ${item.name} | سعر القطعة: ${money(item.price)} | الكمية: ${item.qty} | الإجمالي: ${money(item.subtotal)}`).join('\n');
+ const text=`طلب تأكيد حجز جديد من TM Medical Store\nرقم الحجز: ${orderId}\n\nالاسم: ${order.customerName}\nرقم الهاتف: ${order.customerPhone}\n\nالمنتجات المطلوبة:\n${lines}\n\nملاحظات: ${order.notes||'لا توجد'}\n\nيرجى التواصل مع العميل لتأكيد التوافر والسعر.`;
+ window.open('https://wa.me/201040779737?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');localStorage.removeItem('tmMedicalCart');
+ message.textContent=`تم حفظ الحجز برقم ${orderId} وفتح واتساب لإرسال التفاصيل.`;message.style.color='#557985';
+});
+</script><script src="cinematic.js"></script>
+</body></html>

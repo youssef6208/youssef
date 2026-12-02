@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل الطلبات | TM Medical Store</title><link rel="stylesheet" href="style.css">
+<style>
+body{background:#f6f8f7;color:#263b49}.orders-page{padding:42px 0 70px;min-height:75vh}.orders-wrap{max-width:1100px;margin:auto;background:#fff;border:1px solid #e1e9e5;border-radius:18px;padding:26px;box-shadow:0 12px 35px #203b4210}.orders-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.orders-head h1{margin:0;color:#263b49}.orders-actions{display:flex;gap:9px;flex-wrap:wrap}.orders-actions button,.orders-actions a{border:0;border-radius:8px;padding:10px 15px;font:700 14px Cairo,sans-serif;text-decoration:none;cursor:pointer;background:#557985;color:white}.orders-actions .secondary{background:#edf2ef;color:#405b64}.orders-note{background:#fff8e8;color:#80652e;padding:12px 15px;border-radius:9px;line-height:1.8;margin:20px 0}.orders-stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.stat{background:#f3f7f5;border-radius:10px;padding:13px 18px;min-width:120px}.stat b{display:block;font-size:23px;color:#557985}.stat span{font-size:13px;color:#687980}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:13px 10px;text-align:right;border-bottom:1px solid #e8eeeb;vertical-align:top}th{background:#f6f8f7;color:#52666d;font-size:13px}td{font-size:14px}.items{line-height:1.8;white-space:pre-line}.status{border:1px solid #dce5e1;border-radius:7px;padding:7px;background:white;font:inherit;color:#344b55}.delete-btn{border:0;background:#fff0ef;color:#a34c4c;border-radius:7px;padding:7px 10px;cursor:pointer;font:inherit}.empty{text-align:center;padding:42px 10px;color:#718187}.order-date{white-space:nowrap;color:#64777d}.back{color:#557985;text-decoration:none;font-weight:700}@media(max-width:600px){.orders-wrap{padding:16px}.orders-head h1{font-size:23px}}
+</style></head>
+<body>
+<header class="header"><div class="container nav"><a class="logo" href="index.html"><span class="logo-mark">TM</span><span>TM <b>MEDICAL</b></span></a><a class="nav-cta" href="index.html">العودة للمتجر</a></div></header>
+<main class="orders-page"><div class="container"><section class="orders-wrap">
+<div class="orders-head"><div><span class="eyebrow">إدارة المتجر</span><h1>سجل الطلبات</h1></div><div class="orders-actions"><button id="export-btn">تصدير السجل</button><button id="refresh-btn" class="secondary">تحديث</button><a href="index.html">العودة للمتجر</a></div></div>
+<div class="orders-note">يتم حفظ الطلبات في مساحة التخزين المحلية لهذا المتصفح والجهاز فقط. لن تظهر الطلبات على جهاز آخر، وقد تُحذف إذا تم مسح بيانات المتصفح.</div>
+<div class="orders-stats"><div class="stat"><b id="total-count">0</b><span>إجمالي الطلبات</span></div><div class="stat"><b id="new-count">0</b><span>طلبات جديدة</span></div></div>
+<div class="table-wrap"><table><thead><tr><th>رقم الطلب</th><th>التاريخ والوقت</th><th>العميل</th><th>المنتجات</th><th>طريقة الدفع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="orders-body"></tbody></table></div>
+<div id="empty-state" class="empty">لا توجد طلبات محفوظة حتى الآن.</div>
+</section></div></main>
+<script>
+const STORAGE_KEY='tmMedicalOrders';
+const body=document.getElementById('orders-body'),empty=document.getElementById('empty-state');
+function readOrders(){try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(value)?value:[]}catch(e){return[]}}
+function saveOrders(orders){localStorage.setItem(STORAGE_KEY,JSON.stringify(orders))}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const orders=readOrders();document.getElementById('total-count').textContent=orders.length;document.getElementById('new-count').textContent=orders.filter(o=>o.status==='جديد').length;body.innerHTML='';empty.style.display=orders.length?'none':'block';orders.forEach(order=>{const tr=document.createElement('tr');const date=order.createdAt?new Date(order.createdAt).toLocaleString('ar-EG'):'—';const items=(order.items||[]).map(i=>`${esc(i.name)} × ${Number(i.qty)||1}`).join('\n');tr.innerHTML=`<td><strong>${esc(order.id)}</strong></td><td class="order-date">${esc(date)}</td><td>${esc(order.customerName)}</td><td class="items">${items}</td><td>${esc(order.paymentMethod)}</td><td><select class="status" aria-label="حالة الطلب" data-id="${esc(order.id)}"><option ${order.status==='جديد'?'selected':''}>جديد</option><option ${order.status==='قيد التجهيز'?'selected':''}>قيد التجهيز</option><option ${order.status==='تم الشحن'?'selected':''}>تم الشحن</option><option ${order.status==='مكتمل'?'selected':''}>مكتمل</option><option ${order.status==='ملغي'?'selected':''}>ملغي</option></select></td><td><button class="delete-btn" data-delete="${esc(order.id)}">حذف</button></td>`;body.appendChild(tr)});}
+body.addEventListener('change',e=>{if(!e.target.matches('.status'))return;const orders=readOrders();const order=orders.find(o=>o.id===e.target.dataset.id);if(order){order.status=e.target.value;saveOrders(orders);render()}});
+body.addEventListener('click',e=>{const id=e.target.dataset.delete;if(!id)return;if(!confirm('هل تريد حذف هذا الطلب من السجل؟'))return;saveOrders(readOrders().filter(o=>o.id!==id));render()});
+document.getElementById('refresh-btn').addEventListener('click',render);
+document.getElementById('export-btn').addEventListener('click',()=>{const data=JSON.stringify(readOrders(),null,2);const blob=new Blob([data],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='TM-Medical-orders.json';a.click();URL.revokeObjectURL(url)});
+render();
+</script><script src="cinematic.js"></script>
+</body></html>
